@@ -1,0 +1,35 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: transaction-engine-postgres
+    restart: unless-stopped
+
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+
+    ports:
+      - "127.0.0.1:5438:5432"
+
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+    networks:
+      - transaction-network
+
+volumes:
+  postgres_data:
+
+networks:
+  transaction-network:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 10.200.50.0/24
