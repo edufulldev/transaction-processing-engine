@@ -9,7 +9,15 @@ import transaction_processing_engine.domain.port.in.TransactionStatisticsUseCase
 import transaction_processing_engine.infrastructure.adapter.in.web.dto.response.TransactionAttemptResponse;
 import transaction_processing_engine.infrastructure.adapter.in.web.dto.response.TransactionResponse;
 import transaction_processing_engine.infrastructure.adapter.in.web.dto.response.TransactionStatisticsResponse;
-
+import transaction_processing_engine.domain.model.Transaction;
+import transaction_processing_engine.domain.port.in.ProcessTransactionUseCase;
+import org.springframework.web.bind.annotation.PostMapping;
+import jakarta.validation.Valid;
+import org.springframework.web.bind.annotation.RequestBody;
+import transaction_processing_engine.domain.port.in.ProcessBatchUseCase;
+import transaction_processing_engine.domain.model.BatchProcessingResult;
+import transaction_processing_engine.infrastructure.adapter.in.web.dto.request.BatchProcessingRequest;
+import transaction_processing_engine.infrastructure.adapter.in.web.dto.response.BatchProcessingResponse;
 import java.util.List;
 import java.util.UUID;
 
@@ -20,6 +28,8 @@ public class TransactionController {
 
     private final FindTransactionUseCase findTransactionUseCase;
     private final TransactionStatisticsUseCase statisticsUseCase;
+    private final ProcessTransactionUseCase processTransactionUseCase;
+    private final ProcessBatchUseCase processBatchUseCase;
 
     @GetMapping("/{id}")
     public ResponseEntity<TransactionResponse> findById(@PathVariable UUID id) {
@@ -65,6 +75,25 @@ public class TransactionController {
         return ResponseEntity.ok(
                 TransactionStatisticsResponse.from(
                         statisticsUseCase.countGroupedByStatus())
+        );
+    }
+    @PostMapping("/{id}/process")
+    public ResponseEntity<TransactionResponse> process(@PathVariable UUID id) {
+
+        Transaction transaction = processTransactionUseCase.execute(id);
+
+        return ResponseEntity.ok(TransactionResponse.fromDomain(transaction));
+    }
+    @PostMapping("/batch/process")
+    public ResponseEntity<BatchProcessingResponse> processBatch(
+            @Valid @RequestBody BatchProcessingRequest request
+    ) {
+
+        BatchProcessingResult result =
+                processBatchUseCase.execute(request.limit());
+
+        return ResponseEntity.ok(
+                BatchProcessingResponse.fromDomain(result)
         );
     }
 }

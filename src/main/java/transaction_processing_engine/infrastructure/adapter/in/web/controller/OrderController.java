@@ -11,7 +11,10 @@ import transaction_processing_engine.domain.port.in.FindTransactionUseCase;
 import transaction_processing_engine.infrastructure.adapter.in.web.dto.request.CreateOrderRequest;
 import transaction_processing_engine.infrastructure.adapter.in.web.dto.response.OrderResponse;
 import transaction_processing_engine.infrastructure.adapter.in.web.dto.response.TransactionResponse;
-
+import transaction_processing_engine.domain.port.in.CreateBatchOrdersUseCase;
+import transaction_processing_engine.domain.model.BatchCreationResult;
+import transaction_processing_engine.infrastructure.adapter.in.web.dto.request.BatchCreationRequest;
+import transaction_processing_engine.infrastructure.adapter.in.web.dto.response.BatchCreationResponse;
 import java.net.URI;
 import java.util.List;
 import java.util.UUID;
@@ -24,6 +27,7 @@ public class OrderController {
     private final CreateOrderUseCase createOrderUseCase;
     private final FindOrderUseCase findOrderUseCase;
     private final FindTransactionUseCase findTransactionUseCase;
+    private final CreateBatchOrdersUseCase createBatchOrdersUseCase;
 
     @PostMapping
     public ResponseEntity<OrderResponse> create(@Valid @RequestBody CreateOrderRequest request) {
@@ -61,5 +65,17 @@ public class OrderController {
                         .toList();
 
         return ResponseEntity.ok(transactions);
+    }
+    @PostMapping("/batch")
+    public ResponseEntity<BatchCreationResponse> createBatch(
+            @Valid @RequestBody BatchCreationRequest request
+    ) {
+
+        BatchCreationResult result =
+                createBatchOrdersUseCase.execute(request.quantity());
+
+        return ResponseEntity.ok(
+                BatchCreationResponse.fromDomain(result)
+        );
     }
 }
