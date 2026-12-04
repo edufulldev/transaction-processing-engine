@@ -66,6 +66,9 @@ logging:
     org.flywaydb: INFO
 
 transaction:
+  processing:
+    concurrency: 10
+
   simulation:
     enabled: true
     processing-time-ms: 100

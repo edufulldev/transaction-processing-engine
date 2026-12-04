@@ -105,4 +105,13 @@ public class TransactionController {
 
         return ResponseEntity.ok(TransactionResponse.fromDomain(transaction));
     }
+
+    @PostMapping("/batch/process/concurrent")
+    public ResponseEntity<BatchProcessingResponse> processBatchConcurrent(
+            @Valid @RequestBody BatchProcessingRequest request) {
+
+        BatchProcessingResult result = processBatchUseCase.executeConcurrent(request.limit());
+
+        return ResponseEntity.ok(BatchProcessingResponse.fromDomain(result));
+    }
 }
