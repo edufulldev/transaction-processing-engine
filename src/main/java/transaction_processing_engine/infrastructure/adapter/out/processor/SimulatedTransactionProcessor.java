@@ -40,19 +40,22 @@ public class SimulatedTransactionProcessor implements TransactionProcessorPort {
             );
         }
 
-        failureSimulator.nextFailure().ifPresent(failureType -> {
+        if (transaction.getAttemptCount() == 1) {
 
-            log.warn(
-                    "Falha simulada. transactionId={}, failureType={}",
-                    transaction.getId(),
-                    failureType
-            );
+            failureSimulator.nextFailure().ifPresent(failureType -> {
 
-            throw new TransactionProcessingException(
-                    failureType,
-                    "Falha simulada: " + failureType.name()
-            );
-        });
+                log.warn(
+                        "Falha simulada. transactionId={}, failureType={}",
+                        transaction.getId(),
+                        failureType
+                );
+
+                throw new TransactionProcessingException(
+                        failureType,
+                        "Falha simulada: " + failureType.name()
+                );
+            });
+        }
 
         log.debug(
                 "Transação processada com sucesso: {}",

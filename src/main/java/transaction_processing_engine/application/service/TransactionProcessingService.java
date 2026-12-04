@@ -14,7 +14,7 @@ import transaction_processing_engine.domain.model.TransactionAttempt;
 import transaction_processing_engine.domain.port.out.OrderRepositoryPort;
 import transaction_processing_engine.domain.port.out.TransactionRepositoryPort;
 import transaction_processing_engine.domain.port.out.TransactionAttemptRepositoryPort;
-
+import transaction_processing_engine.domain.enums.OrderStatus;
 import java.util.UUID;
 
 @Slf4j
@@ -35,7 +35,17 @@ public class TransactionProcessingService {
 
         transaction.startProcessing();
 
-        order.startProcessing();
+        if (order.getStatus() == OrderStatus.PENDING) {
+
+            order.startProcessing();
+
+        } else if (order.getStatus() != OrderStatus.PROCESSING) {
+
+            throw new IllegalStateException(
+                    "O pedido não está apto para processamento: "
+                            + order.getStatus()
+            );
+        }
 
         TransactionAttempt attempt = new TransactionAttempt(
                 transaction.getId(),
@@ -106,8 +116,19 @@ public class TransactionProcessingService {
         attempt.fail(failureType, failureMessage);
 
         if (!transaction.canRetry()) {
+
+            transaction.moveToDeadLetter();
             order.fail();
+
             orderRepository.save(order);
+
+            log.warn(
+                    "Transação encaminhada para DEAD_LETTER. " +
+                            "transactionId={}, failureType={}, attemptCount={}",
+                    transactionId,
+                    failureType,
+                    transaction.getAttemptCount()
+            );
         }
 
         attemptRepository.save(attempt);
@@ -127,9 +148,21 @@ public class TransactionProcessingService {
         return savedTransaction;
     }
 
+    @Transactional
+    public void scheduleRetry(UUID transactionId) {
+
+        Transaction transaction = findTransaction(transactionId);
+        transaction.scheduleRetry();
+        transactionRepository.save(transaction);
+
+        log.info(
+                "Reprocessamento agendado. transactionId={}, attemptCount={}",
+                transactionId, transaction.getAttemptCount());
+    }
+
     private Transaction findTransaction(UUID transactionId) {
 
-        return transactionRepository.findById(transactionId)
+        return transactionRepository.findByIdForUpdate(transactionId)
                 .orElseThrow(() ->
                         new TransactionNotFoundException(transactionId)
                 );

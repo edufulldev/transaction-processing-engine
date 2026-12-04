@@ -11,6 +11,7 @@ public interface TransactionRepositoryPort {
 
     Transaction save(Transaction transaction);
     Optional<Transaction> findById(UUID id);
+    Optional<Transaction> findByIdForUpdate(UUID id);
     List<Transaction> findByOrderId(UUID orderId);
     List<Transaction> findByStatus(TransactionStatus status, int offset, int limit);
     long countByStatus(TransactionStatus status);

@@ -18,6 +18,7 @@ import transaction_processing_engine.domain.port.in.ProcessBatchUseCase;
 import transaction_processing_engine.domain.model.BatchProcessingResult;
 import transaction_processing_engine.infrastructure.adapter.in.web.dto.request.BatchProcessingRequest;
 import transaction_processing_engine.infrastructure.adapter.in.web.dto.response.BatchProcessingResponse;
+import transaction_processing_engine.domain.port.in.RetryTransactionUseCase;
 import java.util.List;
 import java.util.UUID;
 
@@ -30,6 +31,7 @@ public class TransactionController {
     private final TransactionStatisticsUseCase statisticsUseCase;
     private final ProcessTransactionUseCase processTransactionUseCase;
     private final ProcessBatchUseCase processBatchUseCase;
+    private final RetryTransactionUseCase retryTransactionUseCase;
 
     @GetMapping("/{id}")
     public ResponseEntity<TransactionResponse> findById(@PathVariable UUID id) {
@@ -95,5 +97,12 @@ public class TransactionController {
         return ResponseEntity.ok(
                 BatchProcessingResponse.fromDomain(result)
         );
+    }
+    @PostMapping("/{id}/retry")
+    public ResponseEntity<TransactionResponse> retry(@PathVariable UUID id) {
+
+        Transaction transaction = retryTransactionUseCase.execute(id);
+
+        return ResponseEntity.ok(TransactionResponse.fromDomain(transaction));
     }
 }

@@ -57,10 +57,9 @@ public class ProcessBatchUseCaseImpl implements ProcessBatchUseCase {
 
                     success++;
 
-                } else if (result.getStatus() == TransactionStatus.FAILED) {
-
+                } else if (result.getStatus() == TransactionStatus.FAILED
+                        || result.getStatus() == TransactionStatus.DEAD_LETTER) {
                     failed++;
-
                 } else {
 
                     errors++;

@@ -24,6 +24,13 @@ public class TransactionPersistenceAdapter implements TransactionRepositoryPort 
     private final TransactionMapper mapper;
 
     @Override
+    public Optional<Transaction> findByIdForUpdate(UUID id) {
+
+        return repository.findByIdForUpdate(id)
+                .map(mapper::toDomain);
+    }
+
+    @Override
     public Transaction save(Transaction transaction) {
 
         TransactionEntity entity = mapper.toEntity(transaction);
