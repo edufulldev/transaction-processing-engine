@@ -64,3 +64,15 @@ logging:
     transaction_processing_engine: DEBUG
     com.zaxxer.hikari: INFO
     org.flywaydb: INFO
+
+transaction:
+  simulation:
+    enabled: true
+    processing-time-ms: 100
+    failure:
+      enabled: true
+      timeout-percentage: 15
+      external-service-percentage: 10
+      validation-percentage: 8
+      database-percentage: 5
+      duplicate-percentage: 2

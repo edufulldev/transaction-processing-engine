@@ -7,6 +7,7 @@ import transaction_processing_engine.application.service.TransactionProcessingSe
 import transaction_processing_engine.domain.enums.FailureType;
 import transaction_processing_engine.domain.exception.OrderNotFoundException;
 import transaction_processing_engine.domain.exception.TransactionNotFoundException;
+import transaction_processing_engine.domain.exception.TransactionProcessingException;
 import transaction_processing_engine.domain.model.Order;
 import transaction_processing_engine.domain.model.Transaction;
 import transaction_processing_engine.domain.model.TransactionAttempt;
@@ -54,6 +55,21 @@ public class ProcessTransactionUseCaseImpl implements ProcessTransactionUseCase 
         try {
 
             transactionProcessor.process(transaction, order);
+
+        } catch (TransactionProcessingException exception) {
+
+            log.warn(
+                    "Falha no processamento. transactionId={}, failureType={}",
+                    transactionId,
+                    exception.getFailureType()
+            );
+
+            return processingService.failProcessing(
+                    transactionId,
+                    attempt.getId(),
+                    exception.getFailureType(),
+                    exception.getMessage()
+            );
 
         } catch (RuntimeException exception) {
 

@@ -1,33 +1,61 @@
 package transaction_processing_engine.infrastructure.adapter.out.processor;
 
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
+import transaction_processing_engine.domain.enums.FailureType;
+import transaction_processing_engine.domain.exception.TransactionProcessingException;
 import transaction_processing_engine.domain.model.Order;
 import transaction_processing_engine.domain.model.Transaction;
 import transaction_processing_engine.domain.port.out.TransactionProcessorPort;
+import transaction_processing_engine.infrastructure.config.TransactionSimulationProperties;
 
 @Slf4j
 @Component
+@RequiredArgsConstructor
 public class SimulatedTransactionProcessor implements TransactionProcessorPort {
 
-    private static final long PROCESSING_TIME_MS = 100L;
+    private final TransactionSimulationProperties properties;
+    private final DeterministicFailureSimulator failureSimulator;
 
     @Override
     public void process(Transaction transaction, Order order) {
 
-        log.debug(
-                "Iniciando processamento. transactionId={}, orderId={}",
-                transaction.getId(), order.getId());
+        if (!properties.isEnabled()) {
+            return;
+        }
+
         try {
-            Thread.sleep(PROCESSING_TIME_MS);
-        }catch (InterruptedException exception) {
+
+            Thread.sleep(properties.getProcessingTimeMs());
+
+        } catch (InterruptedException e) {
+
             Thread.currentThread().interrupt();
 
-            throw new IllegalArgumentException("Processamento da transação interrompido",
-                    exception);
+            throw new TransactionProcessingException(
+                    FailureType.UNKNOWN_ERROR,
+                    "Processamento interrompido",
+                    e
+            );
         }
+
+        failureSimulator.nextFailure().ifPresent(failureType -> {
+
+            log.warn(
+                    "Falha simulada. transactionId={}, failureType={}",
+                    transaction.getId(),
+                    failureType
+            );
+
+            throw new TransactionProcessingException(
+                    failureType,
+                    "Falha simulada: " + failureType.name()
+            );
+        });
+
         log.debug(
-                "Processamento concluído. transactionId={}",
+                "Transação processada com sucesso: {}",
                 transaction.getId()
         );
     }
