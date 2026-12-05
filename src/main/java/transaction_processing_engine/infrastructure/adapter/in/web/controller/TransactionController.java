@@ -4,21 +4,16 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import transaction_processing_engine.domain.enums.TransactionStatus;
-import transaction_processing_engine.domain.port.in.FindTransactionUseCase;
-import transaction_processing_engine.domain.port.in.TransactionStatisticsUseCase;
-import transaction_processing_engine.infrastructure.adapter.in.web.dto.response.TransactionAttemptResponse;
-import transaction_processing_engine.infrastructure.adapter.in.web.dto.response.TransactionResponse;
-import transaction_processing_engine.infrastructure.adapter.in.web.dto.response.TransactionStatisticsResponse;
+import transaction_processing_engine.domain.port.in.*;
+import transaction_processing_engine.infrastructure.adapter.in.web.dto.response.*;
 import transaction_processing_engine.domain.model.Transaction;
-import transaction_processing_engine.domain.port.in.ProcessTransactionUseCase;
 import org.springframework.web.bind.annotation.PostMapping;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.RequestBody;
-import transaction_processing_engine.domain.port.in.ProcessBatchUseCase;
 import transaction_processing_engine.domain.model.BatchProcessingResult;
 import transaction_processing_engine.infrastructure.adapter.in.web.dto.request.BatchProcessingRequest;
-import transaction_processing_engine.infrastructure.adapter.in.web.dto.response.BatchProcessingResponse;
-import transaction_processing_engine.domain.port.in.RetryTransactionUseCase;
+
+import java.net.URI;
 import java.util.List;
 import java.util.UUID;
 
@@ -32,6 +27,7 @@ public class TransactionController {
     private final ProcessTransactionUseCase processTransactionUseCase;
     private final ProcessBatchUseCase processBatchUseCase;
     private final RetryTransactionUseCase retryTransactionUseCase;
+    private final PublishTransactionUseCase publishTransactionUseCase;
 
     @GetMapping("/{id}")
     public ResponseEntity<TransactionResponse> findById(@PathVariable UUID id) {
@@ -113,5 +109,19 @@ public class TransactionController {
         BatchProcessingResult result = processBatchUseCase.executeConcurrent(request.limit());
 
         return ResponseEntity.ok(BatchProcessingResponse.fromDomain(result));
+    }
+    @PostMapping("/{id}/process/async")
+    public ResponseEntity<AsyncTransactionResponse> processAsync(@PathVariable UUID id) {
+
+        publishTransactionUseCase.execute(id);
+
+        AsyncTransactionResponse response = new AsyncTransactionResponse(
+                id,
+                "ACCEPTED",
+                "Transação encaminhada para processamento assíncrono"
+        );
+        return ResponseEntity.accepted()
+                .location(URI.create("/api/transactions/" + id))
+                .body(response);
     }
 }
