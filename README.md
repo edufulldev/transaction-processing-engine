@@ -456,17 +456,156 @@ O objetivo será comprovar os ganhos de performance e identificar os impactos de
 ## 18. Status do projeto
 
 Projeto em desenvolvimento.
+## 🚀 Funcionalidades implementadas
 
-As funcionalidades e tecnologias descritas representam o planejamento do projeto e serão implementadas progressivamente.
+- Arquitetura Hexagonal (Ports and Adapters).
+- API REST com Java 21 e Spring Boot.
+- Persistência com PostgreSQL, Spring Data JPA e Flyway.
+- Processamento síncrono, concorrente e assíncrono.
+- Processamento concorrente com Virtual Threads e Semaphore.
+- Mensageria com Apache Kafka (Producer e Consumer).
+- Retry manual e automático de falhas recuperáveis.
+- Dead Letter Topic (DLT) para falhas definitivas.
+- Idempotência e controle de concorrência com Pessimistic Lock.
+- Histórico de tentativas e classificação de falhas.
+- Observabilidade com Actuator, Micrometer e Prometheus.
+- Infraestrutura local com Docker Compose.
 
-Os resultados de performance serão publicados após a realização dos testes.
+## 📊 Resultados de desempenho
 
-## 19. Autor
+### Processamento sequencial vs. Virtual Threads
 
-**Eduardo César**
+| Indicador | Sequencial | Concorrente |
+|---|---:|---:|
+| Transações | 100 | 100 |
+| Tempo total | 13,543 s | 1,273 s |
+| Throughput | 7,38 tx/s | 78,55 tx/s |
 
-Engenheiro de Software Sênior | Java & Spring Boot
+**Resultados:**
 
-Backend | Microsserviços | Sistemas Distribuídos | IA Generativa
+- Ganho de desempenho de aproximadamente **10,64x**.
+- Redução de **90,6%** no tempo de processamento.
 
-GitHub: https://github.com/edufulldev
+### Processamento em grandes volumes
+
+| Transações | Tempo total | Throughput |
+|---:|---:|---:|
+| 100 | 1,273 s | 78,55 tx/s |
+| 1.000 | 10,959 s | 91,25 tx/s |
+| 10.000 | 109,234 s | 91,55 tx/s |
+
+O processamento de 10.000 transações foi realizado
+em dez lotes consecutivos de 1.000 transações.
+
+## 📨 Processamento assíncrono com Kafka
+
+```mermaid
+flowchart LR
+    API[REST API] --> P[Producer]
+    P --> K[Apache Kafka]
+    K --> C[Consumer]
+    C --> E[Transaction Engine]
+    E --> S[SUCCESS]
+    E --> R[Retry]
+    R --> E
+    E --> D[DEAD_LETTER]
+    D --> DLT[Dead Letter Topic]
+    E --> DB[(PostgreSQL)]
+```
+
+### Resultado do retry automático
+
+| Indicador | Resultado |
+|---|---:|
+| Transações processadas | 100 |
+| Sucesso na primeira tentativa | 60 |
+| Recuperadas pelo retry | 10 |
+| Total de sucessos | 70 |
+| Falhas definitivas | 30 |
+| Total de tentativas | 110 |
+
+```mermaid
+pie showData
+    title Resultado do processamento Kafka
+    "Sucesso inicial" : 60
+    "Recuperadas pelo retry" : 10
+    "Falhas definitivas" : 30
+```
+
+O retry automático elevou a taxa de sucesso de
+**60% para 70%**, preservando a segurança das operações
+que não podem ser reprocessadas automaticamente.
+
+As 30 falhas definitivas foram registradas no PostgreSQL,
+com offsets finais do DLT compatíveis com esse resultado.
+
+## 🛡️ Idempotência e resiliência
+
+Em um teste com 10 requisições concorrentes tentando
+processar a mesma transação:
+
+- 1 requisição retornou HTTP 200.
+- 9 requisições retornaram HTTP 409.
+- Apenas 1 tentativa foi registrada no banco.
+
+O controle de estado e o bloqueio pessimista impediram
+o processamento concorrente duplicado nesse cenário.
+
+## ⚙️ Executando o projeto
+
+### Pré-requisitos
+
+- Java 21
+- Docker e Docker Compose
+- Git
+
+```bash
+git clone https://github.com/edufulldev/transaction-processing-engine.git
+
+cd transaction-processing-engine
+```
+
+Crie um arquivo `.env` na raiz do projeto:
+
+```properties
+POSTGRES_DB=transaction_db
+POSTGRES_USER=transaction_user
+POSTGRES_PASSWORD=change_me
+```
+
+Inicie a infraestrutura e a aplicação:
+
+```bash
+docker compose up -d
+
+./mvnw spring-boot:run
+```
+
+| Serviço | Endereço |
+|---|---|
+| REST API | http://localhost:8090 |
+| PostgreSQL | localhost:5438 |
+| Apache Kafka | localhost:9095 |
+| Kafka UI | http://localhost:8086 |
+| Health Check | http://localhost:8090/actuator/health |
+| Métricas | http://localhost:8090/actuator/prometheus |
+
+## 📌 Status do projeto
+
+**Escopo funcional concluído.**
+
+Os resultados foram obtidos em ambiente local,
+com latência artificial e falhas simuladas.
+
+### Melhorias futuras
+
+- Ampliação dos testes unitários e de integração.
+- Testes de carga com k6.
+- Transactional Outbox.
+- Circuit Breaker.
+- Reconciliação de transações interrompidas.
+- Distributed Tracing.
+- Kubernetes e escalabilidade horizontal.
+
+O projeto não garante exactly-once processing de ponta
+a ponta e não representa uma solução pronta para produção.
